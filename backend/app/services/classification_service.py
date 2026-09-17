@@ -39,6 +39,14 @@ DEFAULT_MANIFEST_PATH = DEFAULT_INDEX_DIR / "manifest.json"
 INDEX_VERSION = 1
 GEMINI_CANDIDATE_COUNT = 40
 
+# Los titulos CPC de una misma subclase comparten casi todo su contexto
+# jerarquico, asi que sus embeddings quedan muy juntos y el coseno global tiende
+# a llenar el presupuesto con vecinos casi identicos. El tope por subclase
+# reserva sitio para otras ramas del arbol; el multiplicador define cuantos
+# candidatos se examinan antes de aplicarlo.
+MAX_CANDIDATES_PER_SUBCLASS = 8
+SUBCLASS_POOL_MULTIPLIER = 6
+
 STOPWORDS = {
     "para", "como", "con", "del", "desde", "donde", "el", "en", "entre",
     "esta", "este", "la", "las", "los", "mediante", "por", "que", "segun",
@@ -146,14 +154,24 @@ class ClassificationService:
                 return []
 
             eligible_scores = scores[eligible_indexes]
-            if limit < eligible_scores.size:
-                local_indexes = np.argpartition(eligible_scores, -limit)[-limit:]
+            pool_size = min(
+                eligible_scores.size, limit * SUBCLASS_POOL_MULTIPLIER
+            )
+            if pool_size < eligible_scores.size:
+                local_indexes = np.argpartition(eligible_scores, -pool_size)[
+                    -pool_size:
+                ]
             else:
                 local_indexes = np.arange(eligible_scores.size)
             local_indexes = local_indexes[
                 np.argsort(eligible_scores[local_indexes])[::-1]
             ]
-            indexes = eligible_indexes[local_indexes]
+            indexes = self._diversify_by_subclass(
+                catalog, eligible_indexes[local_indexes], limit
+            )
+            # La reserva se anade al final, asi que el conjunto se reordena por
+            # score antes de entregarlo: Gemini lo recibe siempre decreciente.
+            indexes.sort(key=lambda index: float(scores[index]), reverse=True)
 
             return [
                 self._candidate_from_index(catalog, scores, int(index))
@@ -169,6 +187,38 @@ class ClassificationService:
                 dependency="cpc",
                 operation="retrieve",
             )
+
+    @staticmethod
+    def _diversify_by_subclass(
+        catalog: CpcCatalog,
+        ranked_indexes: np.ndarray,
+        limit: int,
+    ) -> list[int]:
+        """Reparte el presupuesto de candidatos entre subclases distintas.
+
+        Recorre los indices ya ordenados por score y acepta como maximo
+        ``MAX_CANDIDATES_PER_SUBCLASS`` por subclase. Los que exceden el tope no
+        se descartan: quedan en reserva y rellenan el presupuesto, en orden de
+        score, si la diversificacion no llega a ``limit``. Asi se devuelven
+        siempre tantos candidatos como antes del cambio.
+        """
+        selected: list[int] = []
+        overflow: list[int] = []
+        counts: dict[str, int] = {}
+
+        for index in ranked_indexes:
+            index = int(index)
+            subclass = catalog.records[index].subclass_code
+            if counts.get(subclass, 0) >= MAX_CANDIDATES_PER_SUBCLASS:
+                overflow.append(index)
+                continue
+            counts[subclass] = counts.get(subclass, 0) + 1
+            selected.append(index)
+            if len(selected) == limit:
+                return selected
+
+        selected.extend(overflow[: limit - len(selected)])
+        return selected
 
     def _candidate_from_index(
         self,

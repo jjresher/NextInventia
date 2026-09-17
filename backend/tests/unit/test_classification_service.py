@@ -288,3 +288,148 @@ def test_google_patents_query_template():
         '(F02D41/00 OR F02D1/00) '
         '("engine control" OR "fuel injection")'
     )
+
+
+@pytest.fixture
+def crowded_subclass_index(tmp_path):
+    """Indice donde una subclase acapara los mejores scores.
+
+    `H01L31` aporta 12 subgrupos con score alto y otras tres subclases aportan
+    uno cada una con score menor. Sin diversificacion, un presupuesto de 12
+    devuelve solo `H01L31`.
+    """
+    header = ["code", "title", "section", "class", "subclass", "group", "main_group"]
+    rows = [
+        ["H", "ELECTRICITY", "H", "", "", "", ""],
+        ["H01", "BASIC ELECTRIC ELEMENTS", "H", "01", "", "", ""],
+        ["H01L", "SEMICONDUCTOR DEVICES", "H", "01", "L", "", ""],
+        ["H01L31/00", "Photovoltaic devices", "H", "01", "L", "31", "00"],
+        ["H02", "ELECTRIC POWER", "H", "02", "", "", ""],
+        ["H02S", "PHOTOVOLTAIC POWER GENERATION", "H", "02", "S", "", ""],
+        ["H02S40/00", "PV module components", "H", "02", "S", "40", "00"],
+        ["H02J", "POWER SUPPLY CIRCUITS", "H", "02", "J", "", ""],
+        ["H02J3/00", "AC network arrangements", "H", "02", "J", "3", "00"],
+        ["G", "PHYSICS", "G", "", "", "", ""],
+        ["G05", "CONTROLLING", "G", "05", "", "", ""],
+        ["G05F", "SYSTEMS FOR REGULATING", "G", "05", "F", "", ""],
+        ["G05F1/00", "Regulating voltage", "G", "05", "F", "1", "00"],
+    ]
+    scores = [0.1, 0.1, 0.1, 0.95, 0.1, 0.1, 0.60, 0.1, 0.55, 0.1, 0.1, 0.1, 0.50]
+
+    # 12 subgrupos de H01L31 con los scores mas altos del indice.
+    for position in range(12):
+        rows.append(
+            [
+                f"H01L31/{position:04d}",
+                f"Photovoltaic variant {position}",
+                "H",
+                "01",
+                "L",
+                "31",
+                f"{position:04d}",
+            ]
+        )
+        scores.append(0.99 - position * 0.001)
+
+    catalog_path = tmp_path / "titles.csv"
+    with catalog_path.open("w", encoding="utf-8", newline="") as target:
+        writer = csv.writer(target)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+    embeddings_path = tmp_path / "cpc_embeddings.npy"
+    np.save(
+        embeddings_path,
+        np.asarray([vector(score) for score in scores], dtype=np.float32),
+    )
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "index_version": 1,
+                "source_sha256": file_sha256(catalog_path),
+                "row_count": len(rows),
+                "model_name": MODEL_NAME,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return catalog_path, embeddings_path, manifest_path
+
+
+def subclass_of(code: str) -> str:
+    return code.split(" ", 1)[0]
+
+
+def test_retrieve_caps_candidates_per_subclass(crowded_subclass_index, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.classification_service.encode_query",
+        lambda _: query_vector(),
+    )
+    monkeypatch.setattr(
+        "app.services.classification_service.MAX_CANDIDATES_PER_SUBCLASS", 3
+    )
+    service = ClassificationService(*crowded_subclass_index)
+
+    candidates = service.retrieve("modulo fotovoltaico reconfigurable", top_k=6)
+
+    subclasses = [subclass_of(candidate.code) for candidate in candidates]
+    assert subclasses.count("H01L") == 3
+    assert {"H02S", "H02J", "G05F"} <= set(subclasses)
+    assert len(set(subclasses)) >= 4
+
+
+def test_retrieve_keeps_score_order_after_diversifying(
+    crowded_subclass_index, monkeypatch
+):
+    monkeypatch.setattr(
+        "app.services.classification_service.encode_query",
+        lambda _: query_vector(),
+    )
+    monkeypatch.setattr(
+        "app.services.classification_service.MAX_CANDIDATES_PER_SUBCLASS", 2
+    )
+    service = ClassificationService(*crowded_subclass_index)
+
+    candidates = service.retrieve("modulo fotovoltaico reconfigurable", top_k=8)
+
+    scores = [candidate.score for candidate in candidates]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_retrieve_fills_budget_from_overflow_when_diversity_is_short(
+    crowded_subclass_index, monkeypatch
+):
+    """El tope no debe reducir cuantos candidatos se entregan.
+
+    Con tope 1 solo hay 4 subclases disponibles, pero el presupuesto es 10: la
+    reserva rellena el resto en orden de score.
+    """
+    monkeypatch.setattr(
+        "app.services.classification_service.encode_query",
+        lambda _: query_vector(),
+    )
+    monkeypatch.setattr(
+        "app.services.classification_service.MAX_CANDIDATES_PER_SUBCLASS", 1
+    )
+    service = ClassificationService(*crowded_subclass_index)
+
+    candidates = service.retrieve("modulo fotovoltaico reconfigurable", top_k=10)
+
+    assert len(candidates) == 10
+    assert len({candidate.code for candidate in candidates}) == 10
+
+
+def test_retrieve_returns_every_candidate_when_catalog_is_small(
+    local_index, monkeypatch
+):
+    monkeypatch.setattr(
+        "app.services.classification_service.encode_query",
+        lambda _: query_vector(),
+    )
+    service = ClassificationService(*local_index)
+
+    candidates = service.retrieve("control electronico", top_k=40)
+
+    # El indice pequeno solo tiene 3 codigos con "/" y ninguno debe perderse.
+    assert len(candidates) == 3
