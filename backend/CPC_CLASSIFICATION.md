@@ -28,7 +28,8 @@ cpc_embeddings.npy + manifest.json
     │
     │ ClassificationService
     ▼
-embedding de consulta → similitud coseno → top 40 candidatos
+embedding de consulta → similitud coseno → reparto por subclase
+                                        → 40 candidatos
     │
     ▼
 Gemini selecciona y explica → validación backend → respuesta JSON
@@ -146,9 +147,22 @@ coseno. Después:
 
 1. Se excluyen sección, clase y subclase; solo se recomiendan símbolos que
    contienen `/` (`main_group` o `subgroup`).
-2. `numpy.argpartition` obtiene los 40 mejores sin ordenar las 260 mil
-   puntuaciones completas.
-3. Solo esos 40 candidatos se envían a Gemini.
+2. `numpy.argpartition` obtiene un grupo de trabajo de
+   `GEMINI_CANDIDATE_COUNT * SUBCLASS_POOL_MULTIPLIER` símbolos sin ordenar las
+   260 mil puntuaciones completas.
+3. Ese grupo se recorre en orden de score aceptando como máximo
+   `MAX_CANDIDATES_PER_SUBCLASS` candidatos por subclase, hasta completar los 40.
+4. Los símbolos que exceden el tope quedan en reserva y rellenan el presupuesto,
+   en orden de score, si la diversificación no llega a 40. El conjunto final se
+   reordena por score antes de enviarse.
+5. Solo esos 40 candidatos se envían a Gemini.
+
+El reparto por subclase existe porque los títulos de una misma subclase comparten
+casi todo su contexto jerárquico: sus embeddings quedan muy juntos y el coseno
+global llenaba los 40 puestos con vecinos casi idénticos, dejando fuera ramas del
+árbol que sí correspondían a la invención. El tope es una constante ajustable,
+no un valor incrustado, porque una invención puede pertenecer de lleno a una sola
+subclase.
 
 La búsqueda plana prioriza cobertura y simplicidad. Si la latencia local se
 vuelve problemática, puede sustituirse por FAISS o recuperación jerárquica sin
