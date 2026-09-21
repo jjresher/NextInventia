@@ -146,9 +146,39 @@ coseno. Después:
 
 1. Se excluyen sección, clase y subclase; solo se recomiendan símbolos que
    contienen `/` (`main_group` o `subgroup`).
-2. `numpy.argpartition` obtiene los 40 mejores sin ordenar las 260 mil
+2. Se excluyen además los **esquemas de indexación**: los subgrupos cuyo número
+   de grupo es 2000 o mayor. Son 78.304 de los 259.657 símbolos con `/` (30%).
+3. `numpy.argpartition` obtiene los 40 mejores sin ordenar las 260 mil
    puntuaciones completas.
-3. Solo esos 40 candidatos se envían a Gemini.
+4. Solo esos 40 candidatos se envían a Gemini.
+
+### Por qué se excluye la serie 2000
+
+En la CPC, la serie 2000 es información adicional que se cuelga a una patente ya
+clasificada en otro sitio, no una respuesta a «cómo se clasifica esta invención».
+`E05Y 2400/628` se titula «Solar cells», pero cuelga del esquema de bisagras para
+puertas y significa que el mecanismo de una puerta se alimenta con paneles solares.
+Sin el filtro, esos códigos competían por los 40 puestos: para una descripción
+sobre reconfiguración de módulos fotovoltaicos ocupaban 31 de los 40, 28 de ellos
+del esquema de *wire bonding* `H01L 2224/*`.
+
+La regla es **exclusivamente numérica** (`is_indexing_scheme` en `cpc_catalog.py`)
+y nunca por el título: 1961 de los 2082 grupos principales de la serie no llevan
+«index» en el suyo —`A01D 2101/00` es «Lawn-mowers»— y, al revés, la subclase
+`B42F` se titula «INDEXING» siendo una subclase normal de fichas de archivo, que
+el filtro deja intacta.
+
+El filtro actúa sobre `eligible_indexes`, **no sobre `records`**: los símbolos
+siguen indexados, conservan su fila en la matriz y siguen apareciendo en las rutas
+jerárquicas. No hace falta regenerar el índice, y la alineación CSV–matriz no
+cambia. El log `cpc_index_load` publica `record_count` y `eligible_count` para que
+un cambio accidental del filtro sea visible.
+
+Efecto medido con el conjunto de evaluación (#64): el `recall@40` apenas se mueve
+(+0.002 a +0.005 según la configuración, un caso de 35 en cada una, ninguno
+empeora). Lo que cambia es la composición de la lista que ve Gemini, no cuántos
+códigos del examinador se recuperan. La causa principal del recall bajo está en
+otra parte; ver `data/cpc_eval/HISTORIAL.md`.
 
 La búsqueda plana prioriza cobertura y simplicidad. Si la latencia local se
 vuelve problemática, puede sustituirse por FAISS o recuperación jerárquica sin

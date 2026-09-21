@@ -21,6 +21,9 @@ expectativa realista de `recall@5` está en torno al 70–75%.
 | 2026-09-19 | a331521 | línea base, sin #62 ni #65 | recuperación | desarrollo | es / largo | 0.044 | 0.029 | 0.314 | 0.006 | `c36a410b7e4b` |
 | 2026-09-19 | a331521 | línea base, sin #62 ni #65 | recuperación | desarrollo | es / corto | 0.090 | 0.029 | 0.257 | 0.029 | `c36a410b7e4b` |
 | 2026-09-19 | a331521 | línea base, sin #62 ni #65 | recuperación | desarrollo | en / largo | 0.108 | 0.086 | 0.371 | 0.040 | `c36a410b7e4b` |
+| 2026-09-20 | `feat/62-…` | #62: sin esquemas de indexación | recuperación | desarrollo | es / largo | 0.048 | 0.029 | 0.286 | 0.006 | `c36a410b7e4b` |
+| 2026-09-20 | `feat/62-…` | #62: sin esquemas de indexación | recuperación | desarrollo | es / corto | 0.092 | 0.029 | 0.257 | 0.029 | `c36a410b7e4b` |
+| 2026-09-20 | `feat/62-…` | #62: sin esquemas de indexación | recuperación | desarrollo | en / largo | 0.113 | 0.114 | 0.371 | 0.046 | `c36a410b7e4b` |
 
 `a331521` es el commit de `develop` sobre el que se midió. El commit que añade el
 conjunto y el guion no cambia el comportamiento medido: solo aporta el instrumento.
@@ -36,6 +39,12 @@ variantes de distinta longitud para juzgar calidad**, solo para cuantificar el s
 | 2026-09-20 | es / largo | 1.0 | 0.676 | 0.576 | 0.100 | 263 / 35.000 |
 | 2026-09-20 | es / corto | 1.0 | 0.620 | 0.490 | 0.130 | 263 / 35.000 |
 | 2026-09-20 | en / largo | 1.0 | 0.671 | 0.546 | 0.125 | 263 / 35.000 |
+| 2026-09-20 | es / largo, con #62 | 1.0 | 0.673 | 0.574 | 0.099 | 197 / 35.000 |
+| 2026-09-20 | es / corto, con #62 | 1.0 | 0.608 | 0.487 | 0.121 | 197 / 35.000 |
+| 2026-09-20 | en / largo, con #62 | 1.0 | 0.669 | 0.548 | 0.121 | 197 / 35.000 |
+
+Los descartados bajan de 263 a 197 con #62 porque la muestra de ruido se toma de los
+elegibles, y la serie 2000 ya no está entre ellos.
 
 Las métricas de calidad se reprodujeron exactas al tomar estas magnitudes el 2026-09-20,
 lo que confirma que la corrida es determinista con el conjunto congelado.
@@ -61,6 +70,41 @@ Dos comparaciones que ya orientan el trabajo pendiente:
 
 La expectativa de 70–75% de `recall@5` del README es el objetivo de un sistema que
 funcione, no una predicción de la línea base. Hoy está en 0.006–0.040.
+
+## Lectura de #62: el ruido de indexación no era la causa
+
+Excluir los esquemas de indexación saca de la competición **78.304 símbolos, el 30% de
+los elegibles**. El efecto sobre las métricas es casi nulo:
+
+| Configuración | recall@40 antes | después | casos que mejoran | casos que empeoran |
+| --- | --- | --- | --- | --- |
+| es / largo | 0.044 | 0.048 | 1 | 0 |
+| es / corto | 0.090 | 0.092 | 1 | 0 |
+| en / largo | 0.108 | 0.113 | 1 | 0 |
+
+Con 35 casos, **un caso vale 0.029**, así que todos los movimientos de `exacto@5` y
+`acierto_subclase@5` de esta tanda son de un caso arriba o abajo: ruido, no señal. Lo
+único consistente es que en las tres configuraciones mejora un caso y no empeora
+ninguno.
+
+**La conclusión honesta es que el ruido de indexación no era la causa principal del
+recall bajo.** Quitar 78.304 candidatos malos no sube los códigos correctos desde los
+puestos 300–70.000 hasta el top 40: los que ocupan los puestos liberados tampoco son los
+que puso el examinador. Esto contradice la expectativa del propio #62, que se basaba en
+inspeccionar una sola descripción.
+
+**Lo que sí cambia, y mucho, es la composición de la lista.** Para la descripción de
+reconfiguración de módulos fotovoltaicos, el top 40 pasa de **31 códigos de indexación
+de 40** —28 de ellos del esquema de *wire bonding* `H01L 2224/*`— a **ninguno**, y en los
+puestos liberados entran códigos defendibles: `H01L 31/188` (interconexión de células
+solares), `H01L 31/076`, `H01L 31/0687` y `H01L 31/0725` (células tándem), `H02J 7/35`
+(alimentación con células fotosensibles), `G02F 1/13324`.
+
+Las dos cosas son compatibles porque miden cosas distintas: `recall@40` cuenta los
+códigos que puso el examinador, y la composición dice qué recibe Gemini para elegir. El
+cambio se justifica por lo segundo y por corrección —no se recomienda lo que no es un
+destino de clasificación—, no por el recall. **La causa principal del recall bajo sigue
+sin tocarse y apunta a #65 y #61.**
 
 ## Lectura del sesgo de longitud
 
