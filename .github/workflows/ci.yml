@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [develop, main]
+  # Ejecución semanal (lunes, 12:00 UTC) para detectar dependencias vulnerables
+  # aunque nadie abra un pull request. Corre sobre la rama por defecto.
+  schedule:
+    - cron: "0 12 * * 1"
 
 permissions:
   contents: read

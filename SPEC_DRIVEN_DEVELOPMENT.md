@@ -71,6 +71,18 @@ Ejemplos:
 
 Evitar títulos como “Hacer mejoras”, “Arreglar cosas” o “Implementar documento”.
 
+**Número al inicio.** Todo issue lleva su número delante del título:
+`#60 [Clasificación] Ajustar el prompt...`. GitHub asigna el número al crear el issue,
+así que el flujo es crearlo con el título sin número y renombrarlo enseguida:
+
+```powershell
+gh issue create --title "[Área] Resultado" --body-file <archivo>   # devuelve la URL con el número
+gh api -X PATCH repos/<owner>/<repo>/issues/<numero> -f title="#<numero> [Área] Resultado"
+```
+
+Al informar al usuario, citar siempre número y descripción corta (`#60 (rango de 5 a 8
+códigos)`), nunca el número solo.
+
 ## Plantilla de issue
 
 ```md
@@ -83,11 +95,20 @@ Qué ocurre, por qué importa y cuál es la evidencia u origen.
 - Resultado que debe producirse.
 - Componentes o contratos incluidos.
 
-## Criterios de aceptación
+## Definition of Done
+
+Criterios propios de este issue:
 
 - [ ] Resultado principal observable.
 - [ ] Caso de error, límite o compatibilidad relevante.
 - [ ] Pruebas o evidencia necesarias para aceptar el cambio.
+
+Criterios comunes:
+
+- [ ] El cambio está fusionado en `develop` mediante un PR que enlaza este issue.
+- [ ] Las pruebas y checks del área afectada pasan en CI.
+- [ ] La documentación, ejemplos y contratos afectados están actualizados.
+- [ ] La evidencia de cada criterio está registrada en el PR o en un comentario de cierre.
 
 ## Verificación
 
@@ -112,6 +133,10 @@ Añadir únicamente cuando aporten información real:
 Los criterios deben describir resultados comprobables, no intenciones como
 “optimizar”, “mejorar” o “hacer seguro”. Evitar repetir la misma información en varias
 secciones.
+
+Los criterios comunes pueden omitirse solo cuando no aplican de verdad (por ejemplo,
+un issue de investigación que no produce código); en ese caso se sustituyen por el
+entregable concreto que cierra la investigación.
 
 ## GitHub CLI
 
@@ -143,10 +168,27 @@ Un issue está listo para implementación cuando:
 
 Usar `agent-ready` solo si esa etiqueta existe y el issue cumple estas condiciones.
 
-## Cierre
+## Definition of Done y cierre
 
-Un issue se cierra mediante un PR con `Closes #<numero>` únicamente cuando todos sus
-criterios se cumplen. Si el PR es parcial, usar `Refs #<numero>`.
+Todo issue y todo PR tienen una **Definition of Done**: la lista de criterios que deben
+cumplirse para darlos por terminados. En los issues anteriores a esta regla, la sección
+«Criterios de aceptación» cumple ese papel.
+
+Reglas:
+
+- **Un issue se cierra solo cuando el 100 % de su Definition of Done está cumplido.**
+  Cada criterio se marca con `[x]` en el cuerpo del issue y su evidencia queda en el PR o
+  en un comentario de cierre (comando ejecutado, resultado, enlace al CI o al archivo).
+- **Un PR se fusiona solo cuando el 100 % de su Definition of Done está cumplido**,
+  además de tener el CI en verde.
+- **Un criterio no se elimina en silencio.** Si deja de tener sentido, se tacha y se
+  anota la fecha, el motivo y el criterio que lo sustituye, si existe:
+  `- [x] ~~criterio~~ — sustituido (AAAA-MM-DD): motivo.`
+- Si el PR resuelve solo una parte, usa `Refs #<numero>` y el issue queda abierto con
+  los criterios pendientes sin marcar.
+- Un PR que cumple todo el issue usa `Closes #<numero>`. Como GitHub solo cierra
+  automáticamente al llegar a `main`, cuando el PR se fusiona en `develop` el issue se
+  cierra a mano tras verificar su Definition of Done.
 
 La creación automática de issues no implica su implementación automática. Los merges
 hacia `main` permanecen siempre bajo aprobación explícita del usuario.

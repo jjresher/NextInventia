@@ -23,6 +23,15 @@ Before pushing or opening a pull request:
 4. Link the issue and record verification evidence in the pull request.
 5. Use a draft pull request when the work is incomplete.
 
+## Definition of Done
+
+Every issue and every pull request has a Definition of Done (in older issues, the "Criterios de aceptación" section). Follow the rules in the "Definition of Done y cierre" section of `SPEC_DRIVEN_DEVELOPMENT.md`:
+
+- Merge a pull request only when 100% of its Definition of Done is checked and CI passes. Pull requests use `.github/pull_request_template.md`.
+- Close an issue only when 100% of its Definition of Done is checked, with the evidence for each criterion recorded in the pull request or a closing comment. Verify each criterion against the current code before checking it; do not check a box on trust.
+- Never drop a criterion silently: strike it through with the date, the reason, and its replacement, if any.
+- Issues merged into `develop` are not closed automatically by GitHub; close them manually after verifying their Definition of Done.
+
 Every merge into `main`, including `develop` → `main`, requires explicit user authorization and must never be automatic. For other target branches, follow the workflow requested by the user. Do not merge while required CI fails, acceptance criteria remain incomplete, review threads or decisions are unresolved, blocking dependencies are open, or a migration lacks a safe execution and rollback plan.
 
 Do not rewrite shared history or use destructive Git operations unless the user explicitly requests the exact operation.
