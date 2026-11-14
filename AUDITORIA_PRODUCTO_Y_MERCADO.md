@@ -181,7 +181,7 @@ Los issues están bien escritos: problema, alcance, criterios de aceptación y v
 | --- | --- | --- |
 | `feat/64-conjunto-evaluacion-cpc` | Subida, sin pull request, sin CI | Abrir PR a `develop`; es el instrumento de medida y todo lo demás depende de él |
 | `feat/62-excluir-esquemas-indexacion-cpc` | Subida, sin pull request, sin CI; construida sobre #64 | Abrir PR después de #64 |
-| Issue #60 | Abierto, aunque su PR #63 se fusionó en `develop` el 20 de septiembre | Cerrarlo; GitHub solo cierra automáticamente al llegar a `main` |
+| Issue #60 | Abierto; su PR #63 se fusionó en `develop` el 20 de septiembre | Mantenerlo abierto: falta la medición en fase completa (con Gemini) que exige su Definition of Done. Corregido el 14 de noviembre; la primera versión de esta auditoría recomendaba cerrarlo |
 | `main` | 4 commits por detrás de `develop` | Promover cuando el CI vuelva a estar en verde |
 | `feat/59-diversificar-candidatos-cpc` | Sin fusionar; el issue se cerró porque su premisa resultó falsa | Borrar la rama |
 | `feat/clasificacion-cpc-y-limpieza` y `feat/supabase-rls-key-split` | Sin fusionar; su contenido parece haber entrado por otros PR | Confirmar y borrar |
@@ -205,7 +205,7 @@ Lo que más falta no es código: es un usuario con nombre y una conversación co
 | --- | --- | --- |
 | Actualizar `next`, `zod`, `sharp` y `source-map-js` | 1 vulnerabilidad crítica y 3 altas; el CI fallará en el próximo PR | 1 a 2 horas |
 | Abrir los PR de `feat/64` y `feat/62` y fusionarlos | El instrumento de medida está fuera de `develop` | 1 hora |
-| Cerrar #60, promover `develop` a `main`, borrar 19 ramas | El tablero no refleja la realidad | 30 minutos |
+| Promover `develop` a `main` y borrar 19 ramas | El tablero no refleja la realidad | 30 minutos |
 | Activar Dependabot, proteger `main` y añadir una ejecución semanal del CI | Lo que causó dos meses de vulnerabilidades sin detectar | 30 minutos |
 | Recrear `backend/.venv` con Python 3.13 | Hoy no se pueden correr las pruebas en local | 15 minutos |
 | Quitar "PatentScope" del prompt y elegir un solo nombre | Riesgo de marca con la OMPI y confusión | 1 hora |
