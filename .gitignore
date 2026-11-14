@@ -52,6 +52,9 @@ backend/exel/*.xlsx
 backend/exel/*.csv
 # Catalogo CPC completo e indice vectorial local
 backend/data/cpc_index/
+# Detalle de la ultima corrida del conjunto de evaluacion: se regenera en cada
+# ejecucion. Lo que se versiona es el conjunto y el historico, no la corrida.
+backend/data/cpc_eval/ultima_corrida.json
 
 # Dependencias de Node (tooling de repositorio y frontend)
 node_modules/

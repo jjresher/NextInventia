@@ -146,9 +146,39 @@ coseno. Después:
 
 1. Se excluyen sección, clase y subclase; solo se recomiendan símbolos que
    contienen `/` (`main_group` o `subgroup`).
-2. `numpy.argpartition` obtiene los 40 mejores sin ordenar las 260 mil
+2. Se excluyen además los **esquemas de indexación**: los subgrupos cuyo número
+   de grupo es 2000 o mayor. Son 78.304 de los 259.657 símbolos con `/` (30%).
+3. `numpy.argpartition` obtiene los 40 mejores sin ordenar las 260 mil
    puntuaciones completas.
-3. Solo esos 40 candidatos se envían a Gemini.
+4. Solo esos 40 candidatos se envían a Gemini.
+
+### Por qué se excluye la serie 2000
+
+En la CPC, la serie 2000 es información adicional que se cuelga a una patente ya
+clasificada en otro sitio, no una respuesta a «cómo se clasifica esta invención».
+`E05Y 2400/628` se titula «Solar cells», pero cuelga del esquema de bisagras para
+puertas y significa que el mecanismo de una puerta se alimenta con paneles solares.
+Sin el filtro, esos códigos competían por los 40 puestos: para una descripción
+sobre reconfiguración de módulos fotovoltaicos ocupaban 31 de los 40, 28 de ellos
+del esquema de *wire bonding* `H01L 2224/*`.
+
+La regla es **exclusivamente numérica** (`is_indexing_scheme` en `cpc_catalog.py`)
+y nunca por el título: 1961 de los 2082 grupos principales de la serie no llevan
+«index» en el suyo —`A01D 2101/00` es «Lawn-mowers»— y, al revés, la subclase
+`B42F` se titula «INDEXING» siendo una subclase normal de fichas de archivo, que
+el filtro deja intacta.
+
+El filtro actúa sobre `eligible_indexes`, **no sobre `records`**: los símbolos
+siguen indexados, conservan su fila en la matriz y siguen apareciendo en las rutas
+jerárquicas. No hace falta regenerar el índice, y la alineación CSV–matriz no
+cambia. El log `cpc_index_load` publica `record_count` y `eligible_count` para que
+un cambio accidental del filtro sea visible.
+
+Efecto medido con el conjunto de evaluación (#64): el `recall@40` apenas se mueve
+(+0.002 a +0.005 según la configuración, un caso de 35 en cada una, ninguno
+empeora). Lo que cambia es la composición de la lista que ve Gemini, no cuántos
+códigos del examinador se recuperan. La causa principal del recall bajo está en
+otra parte; ver `data/cpc_eval/HISTORIAL.md`.
 
 La búsqueda plana prioriza cobertura y simplicidad. Si la latencia local se
 vuelve problemática, puede sustituirse por FAISS o recuperación jerárquica sin
@@ -182,13 +212,30 @@ Gemini recibe únicamente:
 - código, título, nivel, ruta y score de cada candidato;
 - la instrucción de devolver JSON y no usar códigos externos.
 
+El prompt pide un **rango** de códigos, no un techo: entre `TARGET_MIN_CODES` y
+el `top_k` solicitado, ordenados de más a menos defendible. Quien clasifica decide
+dónde cortar la lista, así que un código secundario bien razonado es información
+útil y no debe omitirse. Pedir un mínimo no autoriza a rellenarlo: el prompt
+prohíbe explícitamente completar el rango con códigos genéricos o emparentados
+solo por palabras vagas, y admite devolver menos cuando los candidatos no dan
+para más.
+
+`confidence` mide la fuerza de la evidencia, no la conveniencia de incluir el
+código. En particular `low` es una etiqueta legítima para una correspondencia
+parcial o secundaria que conviene revisar, no un motivo para descartar el código.
+
+El orden devuelto por Gemini se preserva: la validación recorre la lista tal como
+llega y no la reordena por `retrieval_score`.
+
 El backend no confía ciegamente en la respuesta. Normaliza espacios y mayúsculas
 del código y descarta cualquier recomendación que no exista dentro de los 40
 candidatos. También elimina duplicados y limita el resultado a `top_k`.
 
 Si Gemini alcanza la cuota, falla como proveedor, devuelve JSON inválido o no
-selecciona ningún código válido, se utiliza un fallback con hasta cinco candidatos
-ordenados por similitud local, sin superar el `top_k` solicitado. La respuesta
+selecciona ningún código válido, se utiliza un fallback con hasta
+`TARGET_MIN_CODES` candidatos ordenados por similitud local, sin superar el
+`top_k` solicitado. Ambos caminos comparten esa constante para que el respaldo no
+entregue una lista más corta que la del camino normal. La respuesta
 marca `local_fallback: true`, lo indica también en `notes` y genera palabras clave
 mediante extracción local.
 
@@ -278,6 +325,21 @@ Suite completa:
 python -m pytest -q
 ```
 
+### Conjunto de evaluación
+
+`data/cpc_eval/` contiene el conjunto congelado con el que se mide la calidad de la
+recuperación. La fase por defecto solo usa los embeddings locales: no consulta
+Supabase, no gasta cuota de Gemini y funciona sin credenciales.
+
+```powershell
+python exel\run_cpc_eval.py --idioma es --variante largo --etiqueta "qué se midió"
+python exel\run_cpc_eval.py --fase completa   # ~35 llamadas a Gemini
+```
+
+Antes de cambiar nada de la recuperación o del prompt, leer
+[data/cpc_eval/README.md](data/cpc_eval/README.md): explica las métricas, las
+limitaciones del conjunto y por qué el conjunto `apartado` se ejecuta una sola vez.
+
 ## Invariantes para futuras modificaciones
 
 - Mantener el mismo modelo para indexar el catálogo y codificar consultas.
@@ -292,3 +354,7 @@ python -m pytest -q
 - Si cambia el formato de artefactos, incrementar `INDEX_VERSION` y regenerar el
   índice.
 - Los códigos CPC son sugerencias preliminares y requieren verificación humana.
+- Medir todo cambio de la recuperación o del prompt con el conjunto de evaluación,
+  antes y después, y anotar ambas corridas en `data/cpc_eval/HISTORIAL.md`. Ninguna
+  conclusión sobre esta feature se sostiene en un solo ejemplo: ya invirtió
+  conclusiones dos veces.

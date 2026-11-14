@@ -98,7 +98,7 @@ def create_app(
             _close_supabase(supabase)
 
     application = FastAPI(
-        title="Patentologos API",
+        title="NextInventia API",
         version="1.0.0",
         lifespan=lifespan,
     )
@@ -133,7 +133,7 @@ def create_app(
     @application.get("/")
     @application.get("/health/live")
     def liveness() -> dict[str, str]:
-        return {"status": "ok", "service": "patentologos-api"}
+        return {"status": "ok", "service": "nextinventia-api"}
 
     @application.get("/health/ready", response_model=ReadinessResponse)
     def readiness(

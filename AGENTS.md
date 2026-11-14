@@ -1,6 +1,6 @@
 # Repository instructions
 
-Patentólogos is a Next.js and FastAPI application for searching, analyzing, and classifying patents with Supabase, Gemini, and a local CPC index.
+NextInventia is a Next.js and FastAPI application for searching, analyzing, and classifying patents with Supabase, Gemini, and a local CPC index.
 
 ## Instruction scope
 
@@ -40,7 +40,7 @@ Start with [README.md](README.md). Read area-specific documentation only when re
 - [Frontend README](frontend/README.md)
 - [CPC classification](backend/CPC_CLASSIFICATION.md)
 - [Architecture and deployment](ARQUITECTURA_Y_DESPLIEGUE_MVP.md)
-- [Code audit](AUDITORIA_CODIGO.md) — dated evidence; validate claims against current code before acting.
+- [Product, code and market audit](AUDITORIA_PRODUCTO_Y_MERCADO.md) — dated evidence; validate claims against current code before acting.
 
 ## Universal working rules
 

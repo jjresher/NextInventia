@@ -20,6 +20,10 @@ REQUIRED_COLUMNS = {
 }
 
 
+# Primer grupo de la serie de esquemas de indexacion de la CPC.
+INDEXING_GROUP_START = 2000
+
+
 class CpcCatalogError(RuntimeError):
     pass
 
@@ -128,6 +132,23 @@ def format_cpc_code(code: str) -> str:
     return code
 
 
+def is_indexing_scheme(record: CpcRecord) -> bool:
+    """Indica si el simbolo pertenece a un esquema de indexacion de la CPC.
+
+    La serie 2000 es informacion que se cuelga a una patente ya clasificada en
+    otro sitio, no una respuesta a «como se clasifica esta invencion». Por eso
+    se indexa igual pero no se recomienda.
+
+    La regla es exclusivamente numerica y nunca por el titulo: 1961 de los 2082
+    grupos principales de la serie no llevan «index» en el suyo (`A01D 2101/00`
+    es «Lawn-mowers»), y en sentido contrario `B42F` lleva «INDEXING» siendo una
+    subclase normal de fichas de archivo, que esta regla deja intacta.
+    """
+    if "/" not in record.code or not record.group.isdigit():
+        return False
+    return int(record.group) >= INDEXING_GROUP_START
+
+
 def file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as source:
@@ -180,7 +201,7 @@ def load_cpc_catalog(path: Path) -> CpcCatalog:
             records.append(record)
             if record.level in {"section", "class", "subclass", "main_group"}:
                 hierarchy_titles[record.code] = record.title
-            if "/" in record.code:
+            if "/" in record.code and not is_indexing_scheme(record):
                 eligible_indexes.append(index)
 
     if not records:
