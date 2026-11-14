@@ -13,15 +13,15 @@
     "api:check": "npm run api:types && git diff --exit-code -- src/lib/api.generated.ts"
   },
   "dependencies": {
-    "lucide-react": "^1.7.0",
+    "lucide-react": "^1.72.0",
     "next": "16.4.6",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
     "zod": "^4.6.2"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.65.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
