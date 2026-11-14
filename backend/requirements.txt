@@ -8,6 +8,6 @@ supabase>=2.0,<3
 pydantic>=2.10,<3
 pydantic-settings>=2.7,<3
 python-dotenv>=1.0,<2
-requests>=2.32,<3
+requests>=2.34.2,<3
 sentence-transformers>=3.3,<6
 numpy>=2.0,<3
