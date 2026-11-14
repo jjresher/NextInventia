@@ -182,13 +182,30 @@ Gemini recibe únicamente:
 - código, título, nivel, ruta y score de cada candidato;
 - la instrucción de devolver JSON y no usar códigos externos.
 
+El prompt pide un **rango** de códigos, no un techo: entre `TARGET_MIN_CODES` y
+el `top_k` solicitado, ordenados de más a menos defendible. Quien clasifica decide
+dónde cortar la lista, así que un código secundario bien razonado es información
+útil y no debe omitirse. Pedir un mínimo no autoriza a rellenarlo: el prompt
+prohíbe explícitamente completar el rango con códigos genéricos o emparentados
+solo por palabras vagas, y admite devolver menos cuando los candidatos no dan
+para más.
+
+`confidence` mide la fuerza de la evidencia, no la conveniencia de incluir el
+código. En particular `low` es una etiqueta legítima para una correspondencia
+parcial o secundaria que conviene revisar, no un motivo para descartar el código.
+
+El orden devuelto por Gemini se preserva: la validación recorre la lista tal como
+llega y no la reordena por `retrieval_score`.
+
 El backend no confía ciegamente en la respuesta. Normaliza espacios y mayúsculas
 del código y descarta cualquier recomendación que no exista dentro de los 40
 candidatos. También elimina duplicados y limita el resultado a `top_k`.
 
 Si Gemini alcanza la cuota, falla como proveedor, devuelve JSON inválido o no
-selecciona ningún código válido, se utiliza un fallback con hasta cinco candidatos
-ordenados por similitud local, sin superar el `top_k` solicitado. La respuesta
+selecciona ningún código válido, se utiliza un fallback con hasta
+`TARGET_MIN_CODES` candidatos ordenados por similitud local, sin superar el
+`top_k` solicitado. Ambos caminos comparten esa constante para que el respaldo no
+entregue una lista más corta que la del camino normal. La respuesta
 marca `local_fallback: true`, lo indica también en `notes` y genera palabras clave
 mediante extracción local.
 

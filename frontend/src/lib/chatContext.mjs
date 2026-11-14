@@ -1,4 +1,4 @@
-export const CHAT_CONTEXT_KEY = "patentologos.chat-context";
+export const CHAT_CONTEXT_KEY = "nextinventia.chat-context";
 export const CHAT_CONTEXT_VERSION = 1;
 const MAX_PATENT_IDS = 20;
 const LEGACY_KEYS = ["chat_context_query", "chat_context_patents"];
