@@ -1,4 +1,4 @@
-# Frontend de Patentólogos
+# Frontend de NextInventia
 
 Interfaz en español para buscar patentes, consultar detalles, conversar sobre
 resultados y recomendar códigos CPC. Usa Next.js 16.3.4 (App Router), React

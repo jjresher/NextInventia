@@ -13,7 +13,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Patentologos — Buscador de Patentes",
+  title: "NextInventia — Buscador de Patentes",
   description: "Explora, busca y analiza patentes de forma rápida e inteligente.",
 };
 

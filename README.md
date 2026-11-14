@@ -1,4 +1,4 @@
-# Patentólogos
+# NextInventia
 
 Aplicación web para consultar, analizar y clasificar patentes. Combina un catálogo de
 patentes almacenado en Supabase, búsqueda híbrida léxica/semántica, asistencia con
@@ -60,7 +60,7 @@ respuesta local de respaldo.
 ## Estructura del repositorio
 
 ```text
-Proyecto-patentes/
+NextInventia/
 ├── backend/
 │   ├── app/
 │   │   ├── models/              # Contratos Pydantic
@@ -97,7 +97,7 @@ Proyecto-patentes/
 
 ```powershell
 git clone https://github.com/jjresher/NextInventia.git
-cd Proyecto-patentes
+cd NextInventia
 ```
 
 ### 2. Instalar el backend
@@ -376,7 +376,7 @@ Advertencias:
 
 ## Carga opcional de patentes
 
-Los siguientes comandos preparan exports de Patentólogos y los cargan en Supabase.
+Los siguientes comandos preparan exports de ppulse y los cargan en Supabase.
 Todos se ejecutan desde `backend/` con `.env` configurado.
 
 ### 1. Convertir y unir archivos Excel
@@ -668,5 +668,7 @@ iniciar otro build.
 
 - [Frontend: ejecución, rutas y configuración](frontend/README.md).
 - [Clasificación CPC: índice, recuperación y contrato](backend/CPC_CLASSIFICATION.md).
-- [Auditoría de código](AUDITORIA_CODIGO.md): hallazgos de la revisión;
-  contraste su estado con el código actual.
+- [Arquitectura y despliegue del MVP](ARQUITECTURA_Y_DESPLIEGUE_MVP.md): hosting,
+  costos y pasos para publicar un piloto.
+- [Auditoría de producto, código y mercado](AUDITORIA_PRODUCTO_Y_MERCADO.md):
+  hallazgos del 13 de noviembre de 2026; contraste su estado con el código actual.
