@@ -29,6 +29,7 @@ Every issue and every pull request has a Definition of Done (in older issues, th
 
 - Merge a pull request only when 100% of its Definition of Done is checked and CI passes. Pull requests use `.github/pull_request_template.md`.
 - Close an issue only when 100% of its Definition of Done is checked, with the evidence for each criterion recorded in the pull request or a closing comment. Verify each criterion against the current code before checking it; do not check a box on trust.
+- Criteria that can only be checked once the change is on the target branch go under "Después de fusionar" in the pull request template. Right after every merge you perform, re-read the pull request description, verify each remaining unchecked box against real state, check the ones that now hold (with dated evidence), and report which stay pending and what they wait for. Never check a box that cannot be verified yet.
 - Never drop a criterion silently: strike it through with the date, the reason, and its replacement, if any.
 - Issues merged into `develop` are not closed automatically by GitHub; close them manually after verifying their Definition of Done.
 
