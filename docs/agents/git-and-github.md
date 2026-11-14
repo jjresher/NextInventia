@@ -9,6 +9,7 @@ Applies when the user asks for branches, commits, pushes, issues, pull requests,
 - When an issue exists, name the branch `<type>/<issue>-<short-description>` as defined in `SPEC_DRIVEN_DEVELOPMENT.md`.
 - Do not work directly on `main` or `develop` when preparing a branch or pull request.
 - Keep commits cohesive and exclude unrelated formatting, generated artifacts, secrets, and private data.
+- Put small changes and corrections (follow-up tweaks, fixes that unblock a pull request's CI) as new commits on the branch and pull request already in progress for that feature or issue, and update that pull request's description. Open a new branch or pull request only for independent work, such as another feature or issue; when unsure, ask the user.
 
 ## Publishing
 
