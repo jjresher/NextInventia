@@ -233,7 +233,7 @@ class ClassificationService:
                 raise
             self._catalog = catalog
             self._embeddings = embeddings
-            self._record_index_load("ready", started_at)
+            self._record_index_load("ready", started_at, catalog=catalog)
             return catalog, embeddings
 
     def _record_index_load(
@@ -241,10 +241,19 @@ class ClassificationService:
         status: str,
         started_at: float,
         error_type: str = "none",
+        catalog: CpcCatalog | None = None,
     ) -> None:
         duration = time.perf_counter() - started_at
         self._metrics.increment("cpc_index_loads_total", status=status)
         self._metrics.observe("cpc_index_load_duration_seconds", duration, status=status)
+        # Los recuentos hacen visible el filtro de esquemas de indexacion: si
+        # alguna vez se ensancha o se rompe, el numero de elegibles lo delata.
+        counts: dict[str, Any] = {}
+        if catalog is not None:
+            counts = {
+                "record_count": len(catalog.records),
+                "eligible_count": int(catalog.eligible_indexes.size),
+            }
         log_event(
             logger,
             logging.INFO if status == "ready" else logging.WARNING,
@@ -253,6 +262,7 @@ class ClassificationService:
             duration_ms=round(duration * 1000, 2),
             error_type=error_type,
             status=status,
+            **counts,
         )
 
     def _validate_index(

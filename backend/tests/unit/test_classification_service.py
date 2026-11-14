@@ -1,5 +1,6 @@
 import csv
 import json
+import logging
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -513,3 +514,97 @@ def test_fallback_size_matches_the_target_minimum(monkeypatch, tmp_path):
 
     assert result.local_fallback is True
     assert len(result.recommended_codes) == TARGET_MIN_CODES
+
+
+# --- Esquemas de indexacion (#62) -------------------------------------------
+
+
+def write_index(tmp_path, rows, vectors):
+    catalog_path = tmp_path / "titles.csv"
+    with catalog_path.open("w", encoding="utf-8", newline="") as target:
+        writer = csv.writer(target)
+        writer.writerow(
+            ["code", "title", "section", "class", "subclass", "group", "main_group"]
+        )
+        writer.writerows(rows)
+
+    embeddings_path = tmp_path / "cpc_embeddings.npy"
+    np.save(embeddings_path, np.asarray(vectors, dtype=np.float32))
+
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "index_version": 1,
+                "source_sha256": file_sha256(catalog_path),
+                "row_count": len(rows),
+                "model_name": MODEL_NAME,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return catalog_path, embeddings_path, manifest_path
+
+
+def test_retrieve_skips_indexing_schemes_even_when_they_score_highest(
+    tmp_path, monkeypatch
+):
+    # El caso real: un esquema de indexacion de otra subclase gana por coseno a
+    # los codigos que si son destinos de clasificacion.
+    index = write_index(
+        tmp_path,
+        [
+            ["E05Y2400/628", "Solar cells", "E", "05", "Y", "2400", "628"],
+            ["H01L2224/48", "Wire connectors", "H", "01", "L", "2224", "48"],
+            ["H02S40/32", "Electrical circuit arrangements", "H", "02", "S", "40", "32"],
+            ["H01L31/05", "Photovoltaic modules", "H", "01", "L", "31", "05"],
+        ],
+        [vector(1.0), vector(0.95), vector(0.6), vector(0.5)],
+    )
+    monkeypatch.setattr(
+        "app.services.classification_service.encode_query",
+        lambda _: query_vector(),
+    )
+    service = ClassificationService(*index)
+
+    candidates = service.retrieve("modulo fotovoltaico", top_k=40)
+
+    assert [candidate.code for candidate in candidates] == ["H02S 40/32", "H01L 31/05"]
+
+
+def test_retrieve_is_empty_when_every_code_is_an_indexing_scheme(tmp_path, monkeypatch):
+    index = write_index(
+        tmp_path,
+        [
+            ["E05Y2400/628", "Solar cells", "E", "05", "Y", "2400", "628"],
+            ["H01L2224/48", "Wire connectors", "H", "01", "L", "2224", "48"],
+        ],
+        [vector(1.0), vector(0.9)],
+    )
+    monkeypatch.setattr(
+        "app.services.classification_service.encode_query",
+        lambda _: query_vector(),
+    )
+    service = ClassificationService(*index)
+
+    assert service.retrieve("cualquier cosa", top_k=40) == []
+
+
+def test_index_load_log_reports_how_many_codes_are_recommendable(
+    local_index, monkeypatch, caplog
+):
+    # El recuento hace visible el filtro: si se ensancha por error, se nota aqui.
+    monkeypatch.setattr(
+        "app.services.classification_service.encode_query",
+        lambda _: query_vector(),
+    )
+    service = ClassificationService(*local_index)
+
+    with caplog.at_level(logging.INFO):
+        service.retrieve("motor")
+
+    evento = json.loads(
+        next(line for line in caplog.messages if "cpc_index_load" in line)
+    )
+    assert evento["record_count"] == 6
+    assert evento["eligible_count"] == 3
