@@ -2,7 +2,7 @@
 
 Fecha de referencia: 4 de septiembre de 2026. Precios en USD, sin impuestos ni conversión a COP.
 
-Este documento propone decisiones y pasos; no implementa cambios ni despliega servicios. Complementa `AUDITORIA_CODIGO.md`. Se revisaron el código y las fuentes oficiales enlazadas. No se midió el consumo real del backend ni se inspeccionó la base desplegada: las estimaciones de capacidad y costo deben validarse antes de contratar o invitar usuarios.
+Este documento propone decisiones y pasos; no implementa cambios ni despliega servicios. Complementa `AUDITORIA_PRODUCTO_Y_MERCADO.md`. Se revisaron el código y las fuentes oficiales enlazadas. No se midió el consumo real del backend ni se inspeccionó la base desplegada: las estimaciones de capacidad y costo deben validarse antes de contratar o invitar usuarios.
 
 ## 1. Qué elegiría para este proyecto
 

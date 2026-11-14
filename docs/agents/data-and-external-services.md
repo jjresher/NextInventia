@@ -13,4 +13,4 @@ Treat invention descriptions, conversations, claims, patent exports, credentials
 - Do not assume existing migrations are idempotent or reconstruct the complete database schema. The current migration set extends a pre-existing `patentes` table.
 - Do not version `backend/data/cpc_index/` or working exports under `backend/exel/`.
 
-Read `ARQUITECTURA_Y_DESPLIEGUE_MVP.md` before changing deployment topology or environment boundaries. Treat `AUDITORIA_CODIGO.md` as dated evidence and validate each relevant claim against the current code and environment.
+Read `ARQUITECTURA_Y_DESPLIEGUE_MVP.md` before changing deployment topology or environment boundaries. Treat `AUDITORIA_PRODUCTO_Y_MERCADO.md` as dated evidence and validate each relevant claim against the current code and environment.

@@ -25,7 +25,7 @@ export default function Navbar() {
               <Scale className="w-5 h-5 text-white" />
             </div>
             <span className="text-xl font-bold gradient-text tracking-tight">
-              Patentologos
+              NextInventia
             </span>
           </Link>
 

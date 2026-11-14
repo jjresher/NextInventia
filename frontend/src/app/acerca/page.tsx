@@ -7,7 +7,7 @@ export default function AcercaPage() {
         <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-primary-500 to-accent-600 flex items-center justify-center shadow-lg shadow-primary-500/25">
           <Scale className="w-8 h-8 text-white" />
         </div>
-        <h1 className="text-4xl font-extrabold gradient-text">Patentologos</h1>
+        <h1 className="text-4xl font-extrabold gradient-text">NextInventia</h1>
         <p className="text-gray-500 text-lg max-w-lg mx-auto leading-relaxed">
           Plataforma de búsqueda y análisis de patentes, diseñada para facilitar
           la exploración de propiedad intelectual.
@@ -35,7 +35,7 @@ export default function AcercaPage() {
       <section className="bg-white/80 backdrop-blur-sm rounded-2xl border border-gray-100 p-8 space-y-4">
         <h2 className="text-xl font-bold text-gray-900">Sobre el proyecto</h2>
         <p className="text-gray-600 leading-relaxed">
-          Patentologos es un proyecto académico desarrollado para explorar y
+          NextInventia es un proyecto académico desarrollado para explorar y
           visualizar información de patentes. La plataforma permite buscar,
           filtrar y analizar patentes de manera eficiente, brindando acceso a
           datos como clasificaciones CPC/IPC, resúmenes, descripciones y

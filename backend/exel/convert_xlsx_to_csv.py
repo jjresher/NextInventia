@@ -1,4 +1,4 @@
-"""Une los exports de Patentologos en un único CSV listo para subir a Supabase.
+"""Une los exports de ppulse en un único CSV listo para subir a Supabase.
 
 Detecta automáticamente todos los archivos:
 
