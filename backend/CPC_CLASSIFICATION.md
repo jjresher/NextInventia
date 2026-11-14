@@ -295,6 +295,21 @@ Suite completa:
 python -m pytest -q
 ```
 
+### Conjunto de evaluación
+
+`data/cpc_eval/` contiene el conjunto congelado con el que se mide la calidad de la
+recuperación. La fase por defecto solo usa los embeddings locales: no consulta
+Supabase, no gasta cuota de Gemini y funciona sin credenciales.
+
+```powershell
+python exel\run_cpc_eval.py --idioma es --variante largo --etiqueta "qué se midió"
+python exel\run_cpc_eval.py --fase completa   # ~35 llamadas a Gemini
+```
+
+Antes de cambiar nada de la recuperación o del prompt, leer
+[data/cpc_eval/README.md](data/cpc_eval/README.md): explica las métricas, las
+limitaciones del conjunto y por qué el conjunto `apartado` se ejecuta una sola vez.
+
 ## Invariantes para futuras modificaciones
 
 - Mantener el mismo modelo para indexar el catálogo y codificar consultas.
@@ -309,3 +324,7 @@ python -m pytest -q
 - Si cambia el formato de artefactos, incrementar `INDEX_VERSION` y regenerar el
   índice.
 - Los códigos CPC son sugerencias preliminares y requieren verificación humana.
+- Medir todo cambio de la recuperación o del prompt con el conjunto de evaluación,
+  antes y después, y anotar ambas corridas en `data/cpc_eval/HISTORIAL.md`. Ninguna
+  conclusión sobre esta feature se sostiene en un solo ejemplo: ya invirtió
+  conclusiones dos veces.
