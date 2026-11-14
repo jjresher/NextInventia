@@ -4,7 +4,7 @@ import { Database, ShieldCheck } from "lucide-react";
 import CpcClassifier from "@/components/CpcClassifier";
 
 export const metadata: Metadata = {
-  title: "Clasificar CPC | Patentologos",
+  title: "Clasificar CPC | NextInventia",
   description:
     "Recomienda códigos CPC y crea una ecuación de búsqueda para Google Patents.",
 };

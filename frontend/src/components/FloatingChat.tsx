@@ -94,43 +94,55 @@ export default function FloatingChat() {
     const patentMatch = pathname.match(/^\/patentes\/(\d+)$/);
     const query = searchParams.get("q");
 
-    setPatentIds([]);
-    setMessages([]);
-    setLoadingContext(false);
+    // El reinicio del contexto vive en la limpieza del efecto: React la ejecuta
+    // antes de volver a correrlo cuando cambian la ruta, la búsqueda o `open`.
+    const resetContext = () => {
+      contextRequest.abort();
+      setPatentIds([]);
+      setMessages([]);
+      setLoadingContext(false);
+    };
 
-    if (!open) return;
+    if (!open) return resetContext;
 
     removeLegacyChatContext(sessionStorage);
 
-    if (patentMatch) {
-      setLoadingContext(true);
-      fetchPatentById(Number(patentMatch[1]), {
-        signal: contextRequest.signal,
-      })
-        .then((patent) => {
-          setPatentIds([patent.id]);
-          setMessages([welcomeMessage(1, patent.pn ?? "", patent)]);
+    // La carga se difiere a una microtarea para no actualizar estado de forma
+    // síncrona dentro del efecto (regla react-hooks/set-state-in-effect).
+    Promise.resolve().then(() => {
+      if (contextRequest.signal.aborted) return;
+
+      if (patentMatch) {
+        setLoadingContext(true);
+        fetchPatentById(Number(patentMatch[1]), {
+          signal: contextRequest.signal,
         })
-        .catch((error) => {
-          if (!(error instanceof ApiCancelledError)) {
-            setMessages([welcomeMessage(0, "")]);
-          }
-        })
-        .finally(() => {
-          if (!contextRequest.signal.aborted) setLoadingContext(false);
-        });
-    } else if (pathname === "/" && query) {
-      const cached = readChatContext(sessionStorage, query);
-      if (cached) {
-        setPatentIds(cached.patentIds);
-        setMessages([welcomeMessage(cached.patentIds.length, query)]);
+          .then((patent) => {
+            setPatentIds([patent.id]);
+            setMessages([welcomeMessage(1, patent.pn ?? "", patent)]);
+          })
+          .catch((error) => {
+            if (!(error instanceof ApiCancelledError)) {
+              setMessages([welcomeMessage(0, "")]);
+            }
+          })
+          .finally(() => {
+            if (!contextRequest.signal.aborted) setLoadingContext(false);
+          });
+      } else if (pathname === "/" && query) {
+        const cached = readChatContext(sessionStorage, query);
+        if (cached) {
+          setPatentIds(cached.patentIds);
+          setMessages([welcomeMessage(cached.patentIds.length, query)]);
+        } else {
+          setMessages([welcomeMessage(0, query)]);
+        }
       } else {
-        setMessages([welcomeMessage(0, query)]);
+        setMessages([welcomeMessage(0, "")]);
       }
-    } else {
-      setMessages([welcomeMessage(0, "")]);
-    }
-    return () => contextRequest.abort();
+    });
+
+    return resetContext;
   }, [pathname, searchParams, open]);
 
   useEffect(() => {

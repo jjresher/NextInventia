@@ -39,6 +39,13 @@ DEFAULT_MANIFEST_PATH = DEFAULT_INDEX_DIR / "manifest.json"
 INDEX_VERSION = 1
 GEMINI_CANDIDATE_COUNT = 40
 
+# Objetivo minimo de codigos por respuesta. La clasificacion es el punto de
+# partida de una busqueda, no un veredicto: una lista de dos codigos deja fuera
+# ramas que quien examina querria descartar por si mismo. Se usa como minimo del
+# rango que se le pide a Gemini y como tamano del fallback local, para que ambos
+# caminos entreguen una lista comparable.
+TARGET_MIN_CODES = 5
+
 STOPWORDS = {
     "para", "como", "con", "del", "desde", "donde", "el", "en", "entre",
     "esta", "este", "la", "las", "los", "mediante", "por", "que", "segun",
@@ -306,9 +313,10 @@ class ClassificationService:
             }
             for item in candidates
         ]
+        minimum = min(TARGET_MIN_CODES, top_k)
         prompt = f"""Eres un clasificador CPC experto. Evalua los candidatos ya
-recuperados por similitud semantica y selecciona hasta {top_k} codigos que mejor
-describan la invencion.
+recuperados por similitud semantica y selecciona entre {minimum} y {top_k} codigos
+que mejor describan la invencion, ordenados de mas a menos defendible.
 
 REGLAS:
 - Solo puedes devolver codigos presentes en CANDIDATOS.
@@ -319,15 +327,21 @@ REGLAS:
   claramente respaldado.
 - Usa un grupo principal solo si ningun subgrupo candidato captura con claridad la
   caracteristica tecnica central.
-- Evita codigos duplicados, demasiado generales o relacionados solo por palabras vagas.
+- No repitas un mismo codigo.
 - Si varios candidatos son parecidos, elige el que coincida mejor con funcion
   tecnica, problema resuelto, componentes, proceso y campo de aplicacion.
-- Incluye solo codigos defendibles: es mejor devolver pocos codigos precisos que muchos debiles.
+- Ordena la lista de mas a menos defendible: quien la lee decide donde cortarla,
+  asi que un codigo secundario bien razonado es util y no debe omitirse.
+- Devuelve menos de {minimum} codigos solo si CANDIDATOS no ofrece mas opciones
+  defendibles. Nunca rellenes el rango con codigos demasiado generales o
+  relacionados con la descripcion solo por palabras vagas.
 - La razon debe mencionar la evidencia concreta de la descripcion que justifica el codigo.
-- confidence debe ser high, medium o low.
+- confidence debe ser high, medium o low, y refleja la fuerza de la evidencia, no
+  cuanto conviene incluir el codigo.
   - high: la descripcion menciona claramente la funcion/estructura central del codigo.
   - medium: hay correspondencia tecnica razonable pero falta algun detalle.
-  - low: solo hay indicios parciales; usalo con moderacion.
+  - low: la correspondencia es parcial o secundaria; es una etiqueta legitima para
+    codigos plausibles que conviene revisar, no un motivo para descartarlos.
 - Extrae entre 3 y 8 keywords tecnicas, preferiblemente en ingles para Google Patents.
 - Devuelve exclusivamente JSON valido con las claves recommended_codes y keywords.
 
@@ -397,7 +411,9 @@ FORMATO:
         candidates: list[CpcCandidate],
         top_k: int,
     ) -> CpcClassificationResponse:
-        selected = candidates[: min(top_k, 5)]
+        # Mismo objetivo que el rango pedido a Gemini: si el proveedor falla, la
+        # lista de respaldo no deberia encoger respecto a la del camino normal.
+        selected = candidates[: min(top_k, TARGET_MIN_CODES)]
         recommendations = [
             self._to_recommendation(
                 candidate,
