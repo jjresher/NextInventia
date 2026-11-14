@@ -180,7 +180,13 @@ Reglas:
   Cada criterio se marca con `[x]` en el cuerpo del issue y su evidencia queda en el PR o
   en un comentario de cierre (comando ejecutado, resultado, enlace al CI o al archivo).
 - **Un PR se fusiona solo cuando el 100 % de su Definition of Done está cumplido**,
-  además de tener el CI en verde.
+  además de tener el CI en verde. La excepción son los criterios de la sección «Después
+  de fusionar» de la plantilla, que por definición solo pueden comprobarse con el
+  cambio ya en la rama destino.
+- **Después de cada merge se revisa la descripción del PR:** se marcan, con evidencia y
+  fecha, los criterios «Después de fusionar» que ya se cumplen, y los que dependen del
+  tiempo quedan pendientes con la fecha o el comando que los comprobará. El issue
+  relacionado no se cierra mientras quede alguno sin marcar.
 - **Un criterio no se elimina en silencio.** Si deja de tener sentido, se tacha y se
   anota la fecha, el motivo y el criterio que lo sustituye, si existe:
   `- [x] ~~criterio~~ — sustituido (AAAA-MM-DD): motivo.`
